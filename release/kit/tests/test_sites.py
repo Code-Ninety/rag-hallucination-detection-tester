@@ -308,13 +308,12 @@ class CodebergPush(SiteTest):
         self.push()
         self.assertEqual(git(self.target, "for-each-ref"), first)
 
-    def test_never_overwrites(self) -> None:
+    def test_a_rewritten_history_is_taken_over(self) -> None:
         self.push()
         git(self.source, "checkout", "-q", "--orphan", "other")
         git(self.source, "commit", "-q", "--allow-empty", "-m", "different")
         git(self.source, "update-ref", "refs/remotes/origin/main", "HEAD")
-        with self.assertRaisesRegex(web.KitError, "refused the push"):
-            self.push()
+        self.assertIn("forced update", self.push())
 
     def test_git_gets_the_key_from_the_helper(self) -> None:
         env = {**os.environ, "CODEBERG_ACCOUNT": "codeninety", "CODEBERG_TOKEN": KEY}
