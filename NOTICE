@@ -1,0 +1,34 @@
+RAGTruth
+https://github.com/ParticleMedia/RAGTruth, commit c103204b9ce28d6bbad859304bf30de72b8ed8fe
+
+What is in this repository: counts and checksums of the marks people made (tests/key), and short
+quotes of a few words in the documentation. MIT License:
+
+Copyright (c) 2023 Particle Media
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+What is not in it: the answers and the texts they were written from. They come from MS MARCO
+(Microsoft: "intended for non-commercial research purposes only"), CNN / Daily Mail, other news and
+the Yelp Open Dataset (its own user agreement). The MIT licence of RAGTruth cannot grant more than
+those sources do, so the two files are fetched from RAGTruth's repository to your computer when you
+first need them. Whether your use fits those terms is for you to check.
+
+The way answers are counted follows RAGTruth's own evaluation (baseline/predict_and_evaluate.py,
+MIT, and the paper, https://arxiv.org/abs/2401.00396, section 5.3). No code was copied.

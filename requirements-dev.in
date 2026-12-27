@@ -1,0 +1,10 @@
+build
+coverage
+editables
+hatchling
+hypothesis
+mutmut ; sys_platform != "win32"
+mypy
+pip-audit
+pytest
+ruff

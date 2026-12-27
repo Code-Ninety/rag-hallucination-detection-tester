@@ -1,0 +1,118 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rag-hallucination-detection-tester"
+version = "0.1.0"
+description = "Tests a RAG hallucination detection checker on RAGTruth: precision, recall and the statements it misses."
+keywords = ["rag", "hallucination detection", "hallucination checker", "rag evaluation", "ragtruth", "groundedness", "faithfulness", "benchmark"]
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Code Ninety", email = "engineering@codeninety.com" }]
+requires-python = ">=3.11"
+dependencies = []
+classifiers = [
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Typing :: Typed",
+]
+
+[project.scripts]
+rag-hallucination-detection-tester = "rag_hallucination_detection_tester.__main__:main"
+
+[project.urls]
+Source = "https://github.com/Code-Ninety/rag-hallucination-detection-tester"
+Issues = "https://github.com/Code-Ninety/rag-hallucination-detection-tester/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rag_hallucination_detection_tester"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/scripts/reference.py", "/CHANGELOG.md"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+files = ["src", "tests", "scripts"]
+mypy_path = ["src", "tests"]
+explicit_package_bases = true
+enable_error_code = ["ignore-without-code", "possibly-undefined", "redundant-expr", "truthy-bool"]
+warn_unreachable = true
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests", "scripts"]
+extend-exclude = ["mutants"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+ignore = [
+  "COM812", # the formatter decides on trailing commas
+  "CPY",    # LICENSE covers every file
+  "D203",   # contradicts D211
+  "D213",   # contradicts D212
+  "EM",     # a message may stand where the error is raised
+  "TRY003", # the same
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+  "FBT003",  # true is what a checker answers, so it is what a test writes
+  "INP001",  # tests are no package
+  "S603",    # they start the checkers we play and our own command
+  "D",       # the name of a test says what it checks
+  "PLR2004", # expected numbers stand in the test
+  "S101",    # pytest works with assert
+]
+"scripts/**" = [
+  "INP001", # scripts are no package
+  "S603",   # they run our own fixed commands
+  "T201",   # they print
+]
+"scripts/reference.py" = [
+  "E402", # the folder of the played checker has to be known first
+]
+"tests/played/checker.py" = [
+  "T201", # its output is its answer
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config", "-q"]
+xfail_strict = true
+filterwarnings = ["error"]
+
+[tool.coverage.run]
+branch = true
+source = ["rag_hallucination_detection_tester"]
+# Only joins the command to the process: covered by scripts/package.py.
+omit = ["src/rag_hallucination_detection_tester/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 95
+show_missing = true
+skip_covered = true
+
+[tool.mutmut]
+source_paths = ["src/rag_hallucination_detection_tester"]
+only_mutate = ["src/rag_hallucination_detection_tester/core/*"]
+do_not_mutate = ["src/rag_hallucination_detection_tester/core/ragtruth.py"] # tests/test_ragtruth.py compares every field
+also_copy = ["pyproject.toml", "scripts"]
+max_children = 2
+# Without the tests that read all of RAGTruth: they would run for every change.
+pytest_add_cli_args_test_selection = [
+  "tests/test_answers.py",
+  "tests/test_baselines.py",
+  "tests/test_cases.py",
+  "tests/test_core_more.py",
+  "tests/test_scores.py",
+  "tests/test_show.py",
+  "tests/test_spans.py",
+]
