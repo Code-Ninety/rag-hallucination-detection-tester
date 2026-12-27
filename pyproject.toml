@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "rag-hallucination-detection-tester"
 version = "0.1.0"
-description = "Tests a RAG hallucination detection checker on RAGTruth: precision, recall and the statements it misses."
+description = "Tests RAG hallucination detection on RAGTruth: precision, recall and the statements it misses"
 keywords = ["rag", "hallucination detection", "hallucination checker", "rag evaluation", "ragtruth", "groundedness", "faithfulness", "benchmark"]
 readme = "README.md"
 license = "MIT"
@@ -28,8 +28,10 @@ classifiers = [
 rag-hallucination-detection-tester = "rag_hallucination_detection_tester.__main__:main"
 
 [project.urls]
+Homepage = "https://codeninety.com/services/rag-development-services"
 Source = "https://github.com/Code-Ninety/rag-hallucination-detection-tester"
 Issues = "https://github.com/Code-Ninety/rag-hallucination-detection-tester/issues"
+Changelog = "https://github.com/Code-Ninety/rag-hallucination-detection-tester/blob/main/CHANGELOG.md"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/rag_hallucination_detection_tester"]

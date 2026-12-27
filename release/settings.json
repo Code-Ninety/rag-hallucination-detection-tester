@@ -1,0 +1,42 @@
+{
+  "name": "RAG Hallucination Detection Tester",
+  "organisation": "Code Ninety",
+  "account": "codeninety",
+  "repository": "Code-Ninety/rag-hallucination-detection-tester",
+  "homepage": "https://codeninety.com/services/rag-development-services",
+  "maintainer": "Code Ninety, RAG development",
+  "licence": "MIT",
+  "short_text": "Tests RAG hallucination detection on RAGTruth: precision, recall and the statements it misses",
+  "about": "A command and a Python library that run your own checker of RAG answers on RAGTruth, a public set in which people marked every statement the context does not support, and report precision, recall, F1 and examples of what the checker missed. The checker can be a Python function, a command in any language or a web address. Three simple rules to compare with are included. It only scores checkers. It finds no made-up statements itself, downloads no model and does not measure retrieval. RAGTruth (36 MB) is fetched on the first run; parts of its texts are limited to non-commercial research. MIT licence for the code.",
+  "keywords": [
+    "rag",
+    "hallucination detection",
+    "hallucination checker",
+    "rag evaluation",
+    "ragtruth",
+    "groundedness",
+    "faithfulness",
+    "benchmark"
+  ],
+  "usage": "pip install rag-hallucination-detection-tester\nrag-hallucination-detection-tester test --baseline words",
+  "needs": [
+    "Python 3.11 or newer",
+    "A checker: a Python function, a command or a web address"
+  ],
+  "package": "rag-hallucination-detection-tester",
+  "npm_package": "",
+  "image": "",
+  "sample_mode": "To see a report without a checker of your own, run it with --baseline words. The first run fetches the test answers (36 MB) from the RAGTruth repository on GitHub.",
+  "smoke_tool": "",
+  "live_env": [],
+  "image_extras": [],
+  "sites": {
+    "pypi": true,
+    "npm": false,
+    "mcp_registry": false,
+    "dockerhub": false,
+    "anaconda": true,
+    "zenodo": true,
+    "codeberg": true
+  }
+}
