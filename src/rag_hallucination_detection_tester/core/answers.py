@@ -1,9 +1,10 @@
 """What a checker may answer."""
 
+from contextlib import suppress
 from dataclasses import dataclass
 from typing import TypeAlias
 
-from rag_hallucination_detection_tester.core.spans import Span
+from rag_hallucination_detection_tester.core.spans import Quotes, Span, merge
 
 MAX_SPANS = 1000
 
@@ -44,4 +45,56 @@ class CheckerError(ValueError):
 
 def read_answer(value: object, text: str) -> Answer:
     """Turn what a checker gave about the answer ``text`` into a verdict."""
-    raise NotImplementedError
+    if isinstance(value, Failure):
+        return value
+    value = _plain(value)
+    if isinstance(value, bool):
+        return Verdict(1.0) if value else Verdict(0.0, ())
+    if isinstance(value, int | float):
+        # Not-a-number fails this comparison too.
+        return Verdict(float(value)) if 0 <= value <= 1 else UNUSABLE
+    if isinstance(value, list | tuple):
+        return _read_list(value, text)
+    return UNUSABLE
+
+
+def read_place(value: object, text: str, quotes: Quotes) -> Span | Failure | None:
+    """Read one quote or position of a list; ``None`` is a quote that is not in the text."""
+    if isinstance(value, str):
+        return quotes.find(value)
+    if not isinstance(value, dict):
+        return UNUSABLE
+    start, end = _plain(value.get("start")), _plain(value.get("end"))
+    # true and false are numbers in Python, but no positions.
+    if isinstance(start, bool) or isinstance(end, bool):
+        return UNUSABLE
+    if not isinstance(start, int) or not isinstance(end, int):
+        return UNUSABLE
+    return (start, end) if 0 <= start < end <= len(text) else OUTSIDE
+
+
+def _plain(value: object) -> object:
+    """Ask a value of numpy or torch for what it holds."""
+    item = getattr(value, "item", None)
+    if callable(item):
+        # If it cannot say, the value stays what it is: no answer.
+        with suppress(Exception):
+            return item()
+    return value
+
+
+def _read_list(values: list[object] | tuple[object, ...], text: str) -> Answer:
+    if len(values) > MAX_SPANS:
+        return TOO_MANY
+    quotes = Quotes(text)
+    spans: list[Span] = []
+    lost = 0
+    for value in values:
+        place = read_place(value, text, quotes)
+        if isinstance(place, Failure):
+            return place
+        if place is None:
+            lost += 1
+        else:
+            spans.append(place)
+    return Verdict(1.0 if values else 0.0, merge(spans), lost)
