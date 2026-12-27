@@ -338,7 +338,11 @@ class Workflows(unittest.TestCase):
     def test_actions_are_fixed_to_a_commit(self) -> None:
         for name, text in self.files.items():
             for line in re.findall(r"uses:.*", text):
-                self.assertRegex(line, r"^uses: [\w./-]+@[0-9a-f]{40} # v[\d.]+$", name)
+                self.assertRegex(
+                    line,
+                    r"^uses: [\w./-]+@[0-9a-f]{40} # v[\d.]+( # zizmor: ignore\[[\w-]+\])?$",
+                    name,
+                )
 
     def test_no_key_in_a_workflow_that_runs_on_pull_requests(self) -> None:
         for name, text in self.files.items():
@@ -352,7 +356,8 @@ class Workflows(unittest.TestCase):
         keys = re.findall(r"secrets\.(\w+)", text)
         docker = ["DOCKERHUB_TOKEN", "DOCKERHUB_TOKEN"]
         self.assertEqual(
-            sorted(keys), ["ANACONDA_TOKEN", "CODEBERG_TOKEN", *docker, "ZENODO_TOKEN"]
+            sorted(keys),
+            ["ANACONDA_TOKEN", "CODEBERG_TOKEN", *docker, "PYPI_TOKEN", "ZENODO_TOKEN"],
         )
         self.assertNotRegex(text, r"secrets: inherit|toJSON\(secrets")
 
