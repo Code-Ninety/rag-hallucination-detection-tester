@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "rag-hallucination-detection-tester"
-version = "0.1.0"
+version = "1.0.0"
 description = "Tests RAG hallucination detection on RAGTruth: precision, recall and the statements it misses"
 keywords = ["rag", "hallucination detection", "hallucination checker", "rag evaluation", "ragtruth", "groundedness", "faithfulness", "benchmark"]
 readme = "README.md"

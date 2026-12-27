@@ -186,7 +186,7 @@ Machines check every change, and [anyone can read the runs](https://github.com/C
 - 977 small faults, put into the core one at a time to test the tests. They noticed all 977.
 - CodeQL, a search for secrets in the whole history, and an audit of the tools for known holes.
 
-The numbers are those of version 0.1.0. `.venv/bin/python scripts/check.py` repeats the tests, the faults and the audit on your computer.
+`.venv/bin/python scripts/check.py` repeats the tests, the faults and the audit on your computer.
 
 ## How it works
 
