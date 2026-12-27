@@ -1,7 +1,9 @@
 """Counts right and wrong answers."""
 
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
+from fractions import Fraction
 
 from rag_hallucination_detection_tester.core.answers import Answer, Failure, Verdict
 from rag_hallucination_detection_tester.core.cases import Case, turn
@@ -140,8 +142,10 @@ def limits_missed(
         ("precision", precision, last.precision, last.flagged),
         ("recall", recall, last.recall, last.made_up),
     ):
-        # Compared as whole numbers times the limit: 50 of 100 is not below 50.
-        if limit is not None and (value is None or 100 * last.found < limit * divisor):
+        if limit is None:
+            continue
+        # The limit as it is written: 161 of 250 is 64.4%, which no binary fraction is.
+        if value is None or 100 * last.found < Fraction(str(limit)) * divisor:
             shown = "-" if value is None else f"{value:.1%}"
             missed.append(f"{name} {shown}, the limit is {limit:g}%")
     return tuple(missed)
@@ -164,25 +168,26 @@ def _wrong(case: Case, verdict: Verdict) -> Wrong:
 
 def _rows(cases: Sequence[Case], checked: Checked, threshold: float) -> tuple[Row, ...]:
     # Characters can only be compared if the checker and the people both gave places.
-    places = all(
+    places = bool(checked) and all(
         verdict.spans is not None and (case.marks or not case.made_up) for case, verdict in checked
     )
-    tasks = list(dict.fromkeys(case.task for case in cases))
-    names = [*tasks, "all"] if len(tasks) > 1 else tasks
-    rows = []
-    for name in names:
-        total = sum(name in (case.task, "all") for case in cases)
-        own = [(case, verdict) for case, verdict in checked if name in (case.task, "all")]
-        rows.append(
-            Row(
-                name,
-                total,
-                total - len(own),
-                _count_answers(own, threshold),
-                _count_characters(own) if places else None,
-            )
+    totals = Counter(case.task for case in cases)
+    by_task: dict[str, Checked] = {task: [] for task in totals}
+    for case, verdict in checked:
+        by_task[case.task].append((case, verdict))
+    rows = [(task, totals[task], own) for task, own in by_task.items()]
+    if len(rows) > 1:
+        rows.append(("all", len(cases), checked))
+    return tuple(
+        Row(
+            name,
+            total,
+            total - len(own),
+            _count_answers(own, threshold),
+            _count_characters(own) if places else None,
         )
-    return tuple(rows)
+        for name, total, own in rows
+    )
 
 
 def _count_answers(checked: Checked, threshold: float) -> Rates:

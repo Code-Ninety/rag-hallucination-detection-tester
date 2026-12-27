@@ -1,3 +1,4 @@
+import time
 from typing import Any
 
 import pytest
@@ -176,3 +177,23 @@ def test_limits() -> None:
     )
     assert missed([NO, NO, NO], precision=1) == ("precision -, the limit is 1%",)
     assert missed([NO, NO, NO], recall=0) == ()
+
+
+def test_a_rate_that_is_the_limit_is_not_below_it() -> None:
+    # 64.4 * 250 is a little more than 16100 in binary fractions.
+    cases = [case(str(n), EVIDENT) for n in range(250)]
+    report = score(cases, [Verdict(1.0) if n < 161 else NO for n in range(250)], 0.5)
+    assert limits_missed(report, recall=64.4) == ()
+    assert limits_missed(report, recall=64.5) == ("recall 64.4%, the limit is 64.5%",)
+
+
+def test_many_tasks_take_no_longer_than_one() -> None:
+    cases = [case(str(n), task=f"t{n}") for n in range(20_000)]
+    start = time.perf_counter()
+    report = score(cases, [NO] * len(cases), 0.5)
+    assert time.perf_counter() - start < 10
+    assert [row.answers for row in report.rows] == [1] * 20_000 + [20_000]
+
+
+def test_no_characters_when_nothing_was_answered() -> None:
+    assert score([case("1", EVIDENT)], [Failure("x")], 0.5).rows[0].characters is None
