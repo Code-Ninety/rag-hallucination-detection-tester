@@ -188,7 +188,7 @@ def parse_settings(raw: Any) -> Settings:
     texts = [str(raw.get(k, "")) for k in TEXT_FIELDS if k != "homepage"]
     for key in LIST_FIELDS:
         texts += [str(v) for v in raw.get(key) or []]
-    if any("codeninety.com" in text for text in texts):
+    if any(re.search(r"codeninety\.com", text) for text in texts):
         problems.append("only the homepage field may name codeninety.com")
     if (
         not isinstance(sites, dict)

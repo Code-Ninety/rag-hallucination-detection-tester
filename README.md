@@ -1,5 +1,7 @@
 # RAG hallucination detection tester
 
+[![Tests](https://github.com/Code-Ninety/rag-hallucination-detection-tester/actions/workflows/ci.yml/badge.svg)](https://github.com/Code-Ninety/rag-hallucination-detection-tester/actions/workflows/ci.yml) [![Security](https://github.com/Code-Ninety/rag-hallucination-detection-tester/actions/workflows/security.yml/badge.svg)](https://github.com/Code-Ninety/rag-hallucination-detection-tester/actions/workflows/security.yml)
+
 This tool tests the hallucination detection in your RAG system: it runs your checker on answers in which people marked every made-up statement, and reports precision, recall and the statements it missed.
 
 It is for people who build such a checker, choose one, or already run one, and want the numbers before and after each change. The checker can be a Python function, a command in any language or a web address. You need Python 3.11 or newer. There are no other dependencies, no account and no model to download.
@@ -178,7 +180,13 @@ python3 -m venv .venv   # python3 has to be 3.11 or newer
 
 These tests compare the data with the counts that the authors of RAGTruth publish: 17,790 answers and 14,289 marked statements, task by task. They also compare the results of five checkers with a second count, a separate script of ours that shares no code with the tool. We have not compared the results with the authors' own scoring script.
 
-`.venv/bin/python -m pytest` runs all tests, more than 300. GitHub runs all tests on Linux, macOS and Windows with Python 3.11 to 3.15 for every change; [these are the results](https://github.com/Code-Ninety/rag-hallucination-detection-tester/actions/workflows/ci.yml).
+Machines check every change, and [anyone can read the runs](https://github.com/Code-Ninety/rag-hallucination-detection-tester/actions):
+
+- More than 300 tests, on Linux and Windows with Python 3.11 to 3.15, on macOS with the oldest and the newest of them. They cover 99% of the lines and branches.
+- 977 small faults, put into the core one at a time to test the tests. They noticed all 977.
+- CodeQL, a search for secrets in the whole history, and an audit of the tools for known holes.
+
+The numbers are those of version 0.1.0. `.venv/bin/python scripts/check.py` repeats the tests, the faults and the audit on your computer.
 
 ## How it works
 
