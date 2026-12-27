@@ -20,7 +20,7 @@ Tests added for two lines that no test reached: no cases at all, and Ctrl+C whil
 
 ## Checks of our own, as there is no held-back part
 
-`_held/rag-test-kit/` does not exist, so these were written for the review and share no code with the package:
+The builder saw the whole answer key, so these checks were written for the review. They share no code with the package:
 
 - All 14,289 labels: the text of the label is the text at its position. No id is there twice. 1,928 labels are "true, but not in the context", as SPEC.md says.
 - Context and question of all 11,592 `qa` and `summary` answers stand word for word in the official prompt. For the 6,198 `data2txt` answers the prompt holds the data as Python prints it; ours is the same data as JSON.
@@ -47,7 +47,6 @@ These show that the counting is right. They are not a comparison with the author
 - Exceptions of a function are shown by type only, on purpose.
 - HTTPS has no automatic test: it would need a certificate in the repository.
 - Not run: Linux, Windows, Python other than 3.13, the workflows, actionlint and zizmor (not installed here).
-- README.md is still a placeholder; the page is the next step.
 
 ## As a new user
 
