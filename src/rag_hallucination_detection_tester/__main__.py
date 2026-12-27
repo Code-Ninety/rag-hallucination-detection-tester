@@ -1,5 +1,6 @@
 """Joins the command to the process."""
 
+import io
 import os
 import sys
 
@@ -10,6 +11,9 @@ INTERRUPTED = 130  # what a shell gives for Ctrl+C
 
 def main() -> None:
     """Run the command with the arguments of this process."""
+    # A console that cannot show a character gets its code, not an error.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(errors="backslashreplace")
     try:
         code = run(sys.argv[1:], sys.stdout, sys.stderr)
     except KeyboardInterrupt:
