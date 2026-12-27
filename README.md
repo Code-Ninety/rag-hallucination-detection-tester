@@ -178,7 +178,7 @@ python3 -m venv .venv   # python3 has to be 3.11 or newer
 
 These tests compare the data with the counts that the authors of RAGTruth publish: 17,790 answers and 14,289 marked statements, task by task. They also compare the results of five checkers with a second count, a separate script of ours that shares no code with the tool. We have not compared the results with the authors' own scoring script.
 
-`.venv/bin/python -m pytest` runs all 324 tests. On 27 December 2026 they passed on macOS with Python 3.13. Linux, Windows and other Python versions have not been tried yet.
+`.venv/bin/python -m pytest` runs all tests, more than 300. GitHub runs all tests on Linux, macOS and Windows with Python 3.11 to 3.15 for every change; [these are the results](https://github.com/Code-Ninety/rag-hallucination-detection-tester/actions/workflows/ci.yml).
 
 ## How it works
 
