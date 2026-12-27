@@ -138,7 +138,7 @@ def _best(report: Report) -> list[str]:
         f"Best threshold: {best.threshold}, precision {_percent(best.rates.precision)}, "
         f"recall {_percent(best.rates.recall)}, F1 {_percent(best.rates.f1)}"
     )
-    return [figures, "Choose it with --split train, not on the answers you report."]
+    return [figures, "Choose it on answers you do not report, such as --split train."]
 
 
 def _examples(report: Report, cases: Sequence[Case], examples: int) -> list[str]:

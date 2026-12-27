@@ -77,7 +77,7 @@ def test_the_best_threshold_and_the_limits() -> None:
     result = report(Verdict(0.123456789), Verdict(0.1))
     text = lines(as_text(result, CASES, 0, ["recall 0.0%, the limit is 5%"]))
     assert "Best threshold: 0.123456789, precision 100.0%, recall 100.0%, F1 100.0%" in text
-    assert "Choose it with --split train, not on the answers you report." in text
+    assert "Choose it on answers you do not report, such as --split train." in text
     assert "recall 0.0%, the limit is 5%" in text
     assert not any(line.startswith(("Missed", "False alarms", "See")) for line in text)
 

@@ -279,10 +279,9 @@ def test_ctrl_c_ends_it_at_once(mine: str) -> None:
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="Windows ends a process without telling it")
-@pytest.mark.parametrize("number", [signal.SIGTERM, signal.SIGHUP])
-def test_nothing_is_left_behind_when_it_is_ended(
-    number: signal.Signals, mine: str, tmp_path: Path
-) -> None:
+@pytest.mark.parametrize("name", ["SIGTERM", "SIGHUP"])
+def test_nothing_is_left_behind_when_it_is_ended(name: str, mine: str, tmp_path: Path) -> None:
+    number = signal.Signals[name]
     trace = tmp_path / "trace"
     checker = [sys.executable, CHECKER, "leaves-a-child", str(trace)]
     process = subprocess.Popen([*COMMAND, "test", "--cases", mine, "--", *checker])

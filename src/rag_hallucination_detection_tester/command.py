@@ -104,7 +104,8 @@ def _parser() -> ArgumentParser:
     test = actions.add_parser(
         "test",
         help="test a checker",
-        epilog="For a checker that is a command: test [options] -- command [argument ...]",
+        epilog="For a checker that is a command: test [options] -- command [argument ...]. It gets "
+        'one JSON line for each case and answers with lines such as {"id": 1, "made_up": true}.',
         allow_abbrev=False,
     )
     _checker_options(test.add_argument_group("the checker (one of these, or a command after --)"))
@@ -117,7 +118,11 @@ def _parser() -> ArgumentParser:
 
 
 def _checker_options(group: _ArgumentGroup) -> None:
-    group.add_argument("--function", metavar="module:name", help="a Python function")
+    group.add_argument(
+        "--function",
+        metavar="module:name",
+        help="a Python function, called with context, question and answer",
+    )
     group.add_argument("--url", help="a web address")
     group.add_argument("--baseline", choices=BASELINES, help="a simple rule, to compare with")
 
@@ -141,7 +146,12 @@ def _address_options(group: _ArgumentGroup) -> None:
 def _case_options(group: _ArgumentGroup) -> None:
     group.add_argument("--task", action="append", choices=TASKS, help="default: all three")
     group.add_argument("--split", choices=SPLITS, help="default: test")
-    group.add_argument("--any-quality", action="store_true", default=None, help="every answer")
+    group.add_argument(
+        "--any-quality",
+        action="store_true",
+        default=None,
+        help="also answers that RAGTruth does not call good",
+    )
     group.add_argument("--cases", metavar="FILE", help="your own cases, a .jsonl file")
     group.add_argument("--limit", type=_count(1), help="at most this many of each task")
 
