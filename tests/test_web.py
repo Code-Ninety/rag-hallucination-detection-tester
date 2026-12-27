@@ -177,6 +177,7 @@ def test_the_time_limit_holds_for_the_whole_answer(played: Played) -> None:
 
 def test_nobody_there(played: Played) -> None:
     url = played.url
+    played.shutdown()
     played.server_close()
     assert ask(Address(url), "a", timeout=5) == [Failure("no connection")]
 

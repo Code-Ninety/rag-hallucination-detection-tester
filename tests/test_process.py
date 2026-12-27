@@ -143,5 +143,8 @@ def test_a_command_that_may_not_be_ended_is_not_waited_for(monkeypatch: pytest.M
         answers = ask("silent", "a", timeout=0.5)
         assert time.perf_counter() - begin < 10
     os.killpg(started[0].pid, signal.SIGKILL)
-    started[0].communicate()
+    started[0].wait()
+    # The writer has closed the input. Python 3.12 and older do not take communicate() after that.
+    assert started[0].stdout
+    started[0].stdout.close()
     assert answers == [Failure("no answer within 0.5 seconds")]

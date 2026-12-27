@@ -1,5 +1,6 @@
 """The command."""
 
+import errno
 import json
 import os
 from argparse import ArgumentParser, ArgumentTypeError, Namespace, _ArgumentGroup
@@ -50,10 +51,7 @@ def run(arguments: Sequence[str], stdout: TextIO, stderr: TextIO) -> int:
             output, code = _show(options.id, stderr), DONE
         else:
             output, code = _test(options, theirs, stderr)
-        # A reader that stops early, such as `head`, does not change the result.
-        with suppress(BrokenPipeError):
-            stdout.write(output)
-            stdout.flush()
+        _print(output, stdout)
     except OSError as error:
         why = f"{error.filename}: {error.strerror}" if error.filename else str(error)
         print(f"{NAME}: {why}", file=stderr)
@@ -62,6 +60,19 @@ def run(arguments: Sequence[str], stdout: TextIO, stderr: TextIO) -> int:
     else:
         return code
     return NOT_DONE
+
+
+def _print(output: str, stdout: TextIO) -> None:
+    """Write the report. A reader that stops early, such as `head`, does not change the result."""
+    try:
+        stdout.write(output)
+        stdout.flush()
+    except BrokenPipeError:
+        pass
+    except OSError as error:
+        # What Windows says when the reader has gone.
+        if os.name != "nt" or error.errno != errno.EINVAL:
+            raise
 
 
 def _number(low: float, high: float, *, above: bool = False) -> Callable[[str], float]:
