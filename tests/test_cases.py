@@ -82,7 +82,7 @@ def test_names_the_line_that_is_wrong(line: object, problem: str) -> None:
 
 
 def test_other_problems(monkeypatch: pytest.MonkeyPatch) -> None:
-    with pytest.raises(ValueError, match=r"^this is not UTF-8 text$"):
+    with pytest.raises(ValueError, match=r"^line 1: this is not UTF-8 text$"):
         parse_cases(b"\xff", "mine")
     with pytest.raises(ValueError, match=r"^there are no cases$"):
         parse_cases(b"\n \n", "mine")

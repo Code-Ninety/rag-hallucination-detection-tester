@@ -31,6 +31,17 @@ class Site:
         return io.BytesIO(self.content)
 
 
+class Endless(io.BytesIO):
+    """Remembers how far it was read when it is closed."""
+
+    read_until = 0
+
+    def close(self) -> None:
+        if not self.closed:
+            self.read_until = self.tell()
+        super().close()
+
+
 @pytest.fixture
 def site(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Callable[[bytes | OSError], Site]:
     monkeypatch.setenv("RAGTRUTH_DIR", str(tmp_path / "new" / "folder"))
@@ -69,11 +80,11 @@ def test_reads_no_more_than_the_file_has(
     site: Callable[[bytes | OSError], Site], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     site(b"")
-    endless = io.BytesIO(CONTENT * 100_000)
+    endless = Endless(CONTENT * 100_000)
     monkeypatch.setattr(urllib.request, "urlopen", lambda *_, **__: endless)
     with pytest.raises(ValueError, match="Could not fetch"):
         get(PLAYED)
-    assert endless.tell() <= 200_000
+    assert (endless.read_until, endless.closed) == (len(CONTENT) + 1, True)
 
 
 def test_a_changed_file_is_neither_read_nor_overwritten(

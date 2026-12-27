@@ -5,6 +5,7 @@ import re
 from codecs import BOM_UTF8
 from dataclasses import dataclass
 from hashlib import sha256
+from io import BytesIO
 
 from rag_hallucination_detection_tester.core.answers import (
     MAX_SPANS,
@@ -52,13 +53,10 @@ def turn(case_id: str) -> bytes:
 
 def parse_cases(content: bytes, name: str) -> list[Case]:
     """Read JSON lines; ``name`` starts the ids. ``ValueError`` names the line."""
-    try:
-        text = content.removeprefix(BOM_UTF8).decode()
-    except UnicodeDecodeError:
-        raise ValueError("this is not UTF-8 text") from None
     cases: list[Case] = []
-    # Only a line feed ends a line: JSON allows other line ends inside a text.
-    for number, line in enumerate(text.split("\n"), start=1):
+    # Only a line feed ends a line: JSON allows other line ends inside a text. Read one by one, as
+    # a list of 50 million empty lines would take half a gigabyte.
+    for number, line in enumerate(BytesIO(content.removeprefix(BOM_UTF8)), start=1):
         if not line.strip():
             continue
         if len(cases) == MAX_CASES:
@@ -83,9 +81,12 @@ def sample(cases: list[Case], limit: int) -> list[Case]:
     return [case for case in cases if case.id in chosen]
 
 
-def _read_line(line: str, case_id: str) -> Case:
+def _read_line(line: bytes, case_id: str) -> Case:
     try:
-        found = json.loads(line)
+        # Decoded here: json would take other encodings than UTF-8 too.
+        found = json.loads(line.decode())
+    except UnicodeDecodeError:
+        raise ValueError("this is not UTF-8 text") from None
     except (ValueError, RecursionError):
         raise ValueError("this is not JSON") from None
     match found:

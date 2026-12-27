@@ -115,15 +115,14 @@ def _is_right(source: Source, content: bytes) -> bool:
 def _fetch(source: Source, file: Path, say: Callable[[str], None]) -> bytes:
     megabytes = f"{source.size / 1_000_000:.0f} MB"
     say(f"Fetching {source.name} ({megabytes}) from raw.githubusercontent.com to {file.parent}")
-    address = (
-        f"https://raw.githubusercontent.com/ParticleMedia/RAGTruth/{COMMIT}/dataset/{source.name}"
-    )
     # Before the fetch: a folder that cannot be made is found before 36 MB are asked for.
     file.parent.mkdir(parents=True, exist_ok=True)
     try:
-        # One byte more than the file has shows that it is not the file. The answer is closed
-        # when it is dropped, at the end of this line.
-        content: bytes = urllib.request.urlopen(address, timeout=TIMEOUT).read(source.size + 1)
+        with urllib.request.urlopen(  # noqa: S310 - a fixed https address
+            SITE + source.name, timeout=TIMEOUT
+        ) as response:
+            # One byte more than the file has shows that it is not the file.
+            content: bytes = response.read(source.size + 1)
     except URLError as error:
         raise ValueError(f"Could not fetch {source.name}: {error.reason}") from None
     except (OSError, HTTPException) as error:

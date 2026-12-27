@@ -61,3 +61,8 @@ def test_ragtruth_is_the_default(ragtruth: list[Case]) -> None:
     report = evaluate(lambda *_: True)
     assert report.rows[-1].answers == len(ragtruth)
     assert report.rows[-1].rates.recall == 1.0
+
+
+def test_no_cases_are_told() -> None:
+    with pytest.raises(ValueError, match=r"^There are no cases$"):
+        evaluate(lambda *_: True, [])
