@@ -2,6 +2,7 @@
 
 import json
 import re
+from codecs import BOM_UTF8
 from dataclasses import dataclass
 from hashlib import sha256
 
@@ -46,13 +47,13 @@ class Case:
 def turn(case_id: str) -> bytes:
     """Give the SHA-256 of the id: cases are asked, sampled and shown in this order."""
     # A file name may hold half a character, which plain UTF-8 refuses.
-    return sha256(case_id.encode("utf-8", "surrogatepass")).digest()
+    return sha256(case_id.encode(errors="surrogatepass")).digest()
 
 
 def parse_cases(content: bytes, name: str) -> list[Case]:
     """Read JSON lines; ``name`` starts the ids. ``ValueError`` names the line."""
     try:
-        text = content.decode("utf-8-sig")
+        text = content.removeprefix(BOM_UTF8).decode()
     except UnicodeDecodeError:
         raise ValueError("this is not UTF-8 text") from None
     cases: list[Case] = []

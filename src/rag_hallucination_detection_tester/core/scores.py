@@ -225,7 +225,6 @@ def _best(checked: Checked) -> Best | None:
     fixed = [case for case, verdict in checked if verdict.spans is not None and verdict.score > 0]
     scored = sorted(
         ((verdict.score, case.made_up) for case, verdict in checked if verdict.spans is None),
-        key=lambda pair: pair[0],
         reverse=True,
     )
     thresholds = {value for value, _ in scored} | ({1.0} if fixed else set())

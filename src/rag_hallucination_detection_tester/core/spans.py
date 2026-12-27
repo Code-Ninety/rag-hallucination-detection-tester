@@ -24,15 +24,7 @@ def length(spans: Iterable[Span]) -> int:
 
 def overlap(first: Sequence[Span], second: Sequence[Span]) -> int:
     """Count the characters that two merged lists share."""
-    shared = one = two = 0
-    while one < len(first) and two < len(second):
-        (start, end), (other_start, other_end) = first[one], second[two]
-        shared += max(0, min(end, other_end) - max(start, other_start))
-        if end <= other_end:
-            one += 1
-        else:
-            two += 1
-    return shared
+    return length(first) + length(second) - length(merge([*first, *second]))
 
 
 class Quotes:
@@ -65,17 +57,15 @@ class Quotes:
 def _fold(text: str) -> tuple[str, list[int]]:
     characters: list[str] = []
     places: list[int] = []
-    blank = False
     for place, character in enumerate(text):
-        if character.isspace():
-            if not blank:
-                characters.append(" ")
-                places.append(place)
-            blank = True
+        if not character.isspace():
+            # One character may become several ("sharp s" becomes "ss").
+            folded = character.casefold()
+        elif characters and characters[-1] == " ":
             continue
-        blank = False
-        # One character may become several ("sharp s" becomes "ss").
-        for folded in character.casefold():
-            characters.append(folded)
+        else:
+            folded = " "
+        for one in folded:
+            characters.append(one)
             places.append(place)
     return "".join(characters), places

@@ -167,11 +167,10 @@ def _example(case: Case, wrong: Wrong, *, missed: bool) -> list[str]:
     if wrong.score not in (0, 1):
         head += f"  score {wrong.score}"
     text = case.answer
-    note = ""
+    note = case.marks[0].note if missed and case.marks else ""
     if missed and case.marks:
         mark = case.marks[0]
         text = case.answer[mark.start : mark.end]
-        note = mark.note
         if mark.kind:
             head += f"  {_clean(mark.kind)}"
         if mark.implicit_true:
@@ -192,6 +191,6 @@ def _cut(text: str) -> str:
 def _clean(text: str) -> str:
     """Make a text of a case harmless for a terminal: one line, nothing that steers it."""
     return "".join(
-        character if character.isprintable() else character.encode("unicode_escape").decode()
+        character if character.isprintable() else repr(character)[1:-1]
         for character in " ".join(text.splitlines())
     )
