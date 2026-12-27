@@ -1,13 +1,23 @@
 """Gets the cases: RAGTruth, or a file of your own."""
 
+import os
+import sys
+import tempfile
+import urllib.request
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
+from hashlib import sha256
+from http.client import HTTPException
 from pathlib import Path
+from urllib.error import URLError
 
-from rag_hallucination_detection_tester.core.cases import Case
+from rag_hallucination_detection_tester.core.cases import Case, parse_cases, sample
+from rag_hallucination_detection_tester.core.ragtruth import SPLITS, TASKS, read_ragtruth
 
 COMMIT = "c103204b9ce28d6bbad859304bf30de72b8ed8fe"
 SITE = f"https://raw.githubusercontent.com/ParticleMedia/RAGTruth/{COMMIT}/dataset/"
+WHICH = f"the file of RAGTruth at commit {COMMIT[:8]}"
+TIMEOUT = 60  # seconds without a byte
 MAX_FILE = 50_000_000
 
 
@@ -38,12 +48,29 @@ def silent(_: str) -> None:
 
 def folder() -> Path:
     """Say where the files of RAGTruth are kept."""
-    raise NotImplementedError
+    named = os.environ.get("RAGTRUTH_DIR")
+    if named:
+        return Path(named)
+    cache = Path(os.environ.get("XDG_CACHE_HOME", ""))
+    local = os.environ.get("LOCALAPPDATA")
+    if sys.platform == "win32" and local:
+        cache = Path(local)
+    elif not cache.is_absolute():
+        cache = Path.home() / ".cache"
+    return cache / "rag-hallucination-detection-tester" / f"ragtruth-{COMMIT[:8]}"
 
 
 def get(source: Source, say: Callable[[str], None] = silent) -> bytes:
     """Read the file, or fetch it first; only the right content is ever given."""
-    raise NotImplementedError
+    file = folder() / source.name
+    try:
+        with file.open("rb") as found:
+            content = found.read(source.size + 1)
+    except FileNotFoundError:
+        return _fetch(source, file, say)
+    if not _is_right(source, content):
+        raise ValueError(f"{file} is not {WHICH}. Delete it to fetch it again")
+    return content
 
 
 def load_cases(
@@ -55,9 +82,64 @@ def load_cases(
     say: Callable[[str], None] = silent,
 ) -> list[Case]:
     """Give the cases of RAGTruth, of all tasks if none is named."""
-    raise NotImplementedError
+    if split not in SPLITS:
+        raise ValueError(f"There is no split {split}. There are: {', '.join(SPLITS)}")
+    for task in tasks:
+        if task not in TASKS:
+            raise ValueError(f"There is no task {task}. There are: {', '.join(TASKS)}")
+    responses, sources = get(RESPONSES, say), get(SOURCES, say)
+    cases = read_ragtruth(responses, sources, split=split, any_quality=any_quality)
+    if tasks:
+        cases = [case for case in cases if case.task in tasks]
+    return cases if limit is None else sample(cases, limit)
 
 
 def load_file(path: str | Path, limit: int | None = None) -> list[Case]:
     """Read a file of your own; ``ValueError`` names the file and the line."""
-    raise NotImplementedError
+    file = Path(path)
+    with file.open("rb") as found:
+        content = found.read(MAX_FILE + 1)
+    if len(content) > MAX_FILE:
+        raise ValueError(f"{path}: this is larger than {MAX_FILE} bytes")
+    try:
+        cases = parse_cases(content, file.name.removesuffix(".jsonl"))
+    except ValueError as error:
+        raise ValueError(f"{path}: {error}") from None
+    return cases if limit is None else sample(cases, limit)
+
+
+def _is_right(source: Source, content: bytes) -> bool:
+    return len(content) == source.size and sha256(content).hexdigest() == source.sha256
+
+
+def _fetch(source: Source, file: Path, say: Callable[[str], None]) -> bytes:
+    megabytes = f"{source.size / 1_000_000:.0f} MB"
+    say(f"Fetching {source.name} ({megabytes}) from raw.githubusercontent.com to {file.parent}")
+    address = (
+        f"https://raw.githubusercontent.com/ParticleMedia/RAGTruth/{COMMIT}/dataset/{source.name}"
+    )
+    # Before the fetch: a folder that cannot be made is found before 36 MB are asked for.
+    file.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        # One byte more than the file has shows that it is not the file. The answer is closed
+        # when it is dropped, at the end of this line.
+        content: bytes = urllib.request.urlopen(address, timeout=TIMEOUT).read(source.size + 1)
+    except URLError as error:
+        raise ValueError(f"Could not fetch {source.name}: {error.reason}") from None
+    except (OSError, HTTPException) as error:
+        raise ValueError(f"Could not fetch {source.name}: {error}") from None
+    if not _is_right(source, content):
+        raise ValueError(f"Could not fetch {source.name}: it is not {WHICH}")
+    _keep(file, content)
+    return content
+
+
+def _keep(file: Path, content: bytes) -> None:
+    """Write beside the place and move there, so that no half file is ever read."""
+    with tempfile.NamedTemporaryFile(dir=file.parent, delete=False) as written:
+        beside = Path(written.name)
+    try:
+        beside.write_bytes(content)
+        beside.replace(file)
+    finally:
+        beside.unlink(missing_ok=True)
