@@ -141,18 +141,22 @@ def _ask(source: Source) -> bytes:
         except HTTPError as error:
             if error.code != HTTPStatus.TOO_MANY_REQUESTS and error.code < FAULT:
                 raise
-            error.close()
             sleep(pause)
     return _read(source)
 
 
 def _read(source: Source) -> bytes:
-    with urllib.request.urlopen(  # noqa: S310 - a fixed https address
-        SITE + source.name, timeout=TIMEOUT
-    ) as response:
-        # One byte more than the file has shows that it is not the file.
-        content: bytes = response.read(source.size + 1)
-        return content
+    try:
+        with urllib.request.urlopen(  # noqa: S310 - a fixed https address
+            SITE + source.name, timeout=TIMEOUT
+        ) as response:
+            # One byte more than the file has shows that it is not the file.
+            content: bytes = response.read(source.size + 1)
+            return content
+    except HTTPError as error:
+        # The error holds the connection.
+        error.close()
+        raise
 
 
 def _keep(file: Path, content: bytes) -> None:

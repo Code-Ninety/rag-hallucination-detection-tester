@@ -117,10 +117,12 @@ def test_a_busy_server_is_asked_again(
 ) -> None:
     waited: list[float] = []
     monkeypatch.setattr(data, "sleep", waited.append)
-    played = site(HTTPError(SITE, code, "busy", HTTPMessage(), BytesIO()))
+    held = BytesIO()
+    played = site(HTTPError(SITE, code, "busy", HTTPMessage(), held))
     with pytest.raises(ValueError, match=r"^Could not fetch played\.jsonl: busy$"):
         get(PLAYED)
     assert (len(played.asked), waited) == (times, [2, 5, 15][: times - 1])
+    assert held.closed
 
 
 def test_a_busy_server_that_recovers(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
