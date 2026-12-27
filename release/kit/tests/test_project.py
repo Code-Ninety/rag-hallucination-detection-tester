@@ -340,7 +340,7 @@ class Workflows(unittest.TestCase):
             for line in re.findall(r"uses:.*", text):
                 self.assertRegex(
                     line,
-                    r"^uses: [\w./-]+@[0-9a-f]{40} # v[\d.]+( # zizmor: ignore\[[\w-]+\])?$",
+                    r"^uses: [\w./-]+@[0-9a-f]{40} # v[\d.]+$",
                     name,
                 )
 

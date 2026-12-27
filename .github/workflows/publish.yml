@@ -214,9 +214,9 @@ jobs:
       # With the key a new project needs no form on PyPI. A project that may not use the key
       # gets an empty text here, and the action signs in by trusted publishing instead.
       - name: Publish to PyPI
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3 # zizmor: ignore[use-trusted-publishing]
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
-          password: ${{ secrets.PYPI_TOKEN }}
+          password: ${{ secrets.PYPI_TOKEN }} # zizmor: ignore[use-trusted-publishing]
           skip-existing: true
 
   # No key: npm trusts this file name together with the environment "npm". The job gets the
