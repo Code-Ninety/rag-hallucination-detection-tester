@@ -4,6 +4,7 @@ import signal
 import socket
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -275,6 +276,25 @@ def test_ctrl_c_ends_it_at_once(mine: str) -> None:
             process.send_signal(signal.SIGINT)
             assert process.communicate(timeout=10)[1] == b""
             assert process.returncode == 130
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows ends a process without telling it")
+@pytest.mark.parametrize("number", [signal.SIGTERM, signal.SIGHUP])
+def test_nothing_is_left_behind_when_it_is_ended(
+    number: signal.Signals, mine: str, tmp_path: Path
+) -> None:
+    trace = tmp_path / "trace"
+    checker = [sys.executable, CHECKER, "leaves-a-child", str(trace)]
+    process = subprocess.Popen([*COMMAND, "test", "--cases", mine, "--", *checker])
+    started = Path(f"{trace}.started")
+    end = time.monotonic() + 20
+    while not started.exists() and time.monotonic() < end:
+        time.sleep(0.05)
+    assert started.exists()
+    process.send_signal(number)
+    assert process.wait(10) == 128 + number
+    time.sleep(4)
+    assert not trace.exists()
 
 
 @pytest.mark.parametrize(

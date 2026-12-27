@@ -2,11 +2,18 @@
 
 import io
 import os
+import signal
 import sys
 
 from rag_hallucination_detection_tester.command import run
 
-INTERRUPTED = 130  # what a shell gives for Ctrl+C
+
+class Ended(KeyboardInterrupt):
+    """Somebody wants us to end. Like Ctrl+C it goes through everything a checker does."""
+
+
+def _end(number: int, _: object) -> None:
+    raise Ended(number)
 
 
 def main() -> None:
@@ -14,11 +21,18 @@ def main() -> None:
     # A console that cannot show a character gets its code, not an error.
     if isinstance(sys.stdout, io.TextIOWrapper):
         sys.stdout.reconfigure(errors="backslashreplace")
+    # Without this a command we test would go on after us. Windows has no SIGHUP, and who started
+    # us with nohup wants it ignored.
+    for name in ("SIGTERM", "SIGHUP"):
+        number = getattr(signal, name, None)
+        if number and signal.getsignal(number) is not signal.SIG_IGN:
+            signal.signal(number, _end)
     try:
         code = run(sys.argv[1:], sys.stdout, sys.stderr)
-    except KeyboardInterrupt:
-        # The usual exit would wait for the requests that are on their way.
-        os._exit(INTERRUPTED)
+    except KeyboardInterrupt as end:
+        # What a shell gives for a signal. The usual exit would wait for the requests that are on
+        # their way.
+        os._exit(128 + (end.args[0] if isinstance(end, Ended) else signal.SIGINT))
     try:
         sys.stdout.flush()
     except OSError:

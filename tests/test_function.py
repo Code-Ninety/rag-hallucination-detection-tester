@@ -83,7 +83,7 @@ def test_finds_a_function_in_the_current_folder(
         "played_guard:__name__": "played_guard has no function __name__",
         "played_gone:check": "There is no module played_gone",
         "played_broken:check": "played_broken: ImportError",
-        "played_needs:check": "played_needs: ModuleNotFoundError",
+        "played_needs:check": "played_needs needs the module gone_for_good, which is not installed",
         "played_guard": "Write the function as module:function",
         ":check": "Write the function as module:function",
         "played_guard:": "Write the function as module:function",
@@ -110,3 +110,12 @@ def test_a_module_cannot_end_the_test(tmp_path: Path, monkeypatch: pytest.Monkey
     monkeypatch.syspath_prepend(tmp_path)
     with pytest.raises(CheckerError, match=r"^played_exit: SystemExit$"):
         find_function("played_exit:check")
+
+
+def test_ctrl_c_works_while_a_module_is_loaded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "played_slow.py").write_text("raise KeyboardInterrupt\n", "utf-8")
+    monkeypatch.syspath_prepend(tmp_path)
+    with pytest.raises(KeyboardInterrupt):
+        find_function("played_slow:check")

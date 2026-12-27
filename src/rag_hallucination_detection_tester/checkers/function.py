@@ -31,7 +31,9 @@ def find_function(name: str) -> Function:
         # A module that is missing inside the named one is a fault of that one.
         if error.name and f"{module_name}.".startswith(f"{error.name}."):
             raise CheckerError(f"There is no module {module_name}") from None
-        raise CheckerError(f"{module_name}: {type(error).__name__}") from error
+        raise CheckerError(
+            f"{module_name} needs the module {error.name}, which is not installed"
+        ) from error
     except KeyboardInterrupt:
         raise
     except BaseException as error:
