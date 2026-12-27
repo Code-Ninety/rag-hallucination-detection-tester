@@ -121,17 +121,25 @@ class PackedFile(SiteTest):
     def test_server_is_installed_and_called(self) -> None:
         self.pack()
         (self.folder / "package.json").write_text(json.dumps(package_json()))
+        listed = {
+            "registryType": "npm",
+            "identifier": "example-server",
+            "packageArguments": [{"type": "positional", "value": "mcp"}],
+        }
+        (self.folder / "server.json").write_text(json.dumps({"packages": [listed]}))
         done = subprocess.CompletedProcess([], 0, "", "")
         with (
             mock.patch.object(subprocess, "run", return_value=done) as run,
             mock.patch.object(smoke, "talk", return_value="fine") as talk,
             self.quiet(),
         ):
-            npm_package.try_server(npm_settings(), self.folder, self.folder)
+            chosen = npm_settings(smoke_arguments={"text": "x"})
+            npm_package.try_server(chosen, self.folder, self.folder)
         self.assertIn("--ignore-scripts", run.call_args.args[0])
         command, tool = talk.call_args.args
         self.assertTrue(command[0].endswith("/node_modules/.bin/example-server"))
-        self.assertEqual(tool, "status")
+        self.assertEqual((command[1:], tool), (["mcp"], "status"))
+        self.assertEqual(talk.call_args.kwargs["arguments"], {"text": "x"})
 
 
 class Online(SiteTest):

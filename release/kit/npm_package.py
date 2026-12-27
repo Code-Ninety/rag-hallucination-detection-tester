@@ -20,7 +20,7 @@ from typing import Any
 from urllib.parse import quote
 
 import smoke
-from project import Settings, is_newest, load_settings, npx_command
+from project import Settings, is_newest, load_settings, npx_command, server_arguments
 from web import HttpError, KitError, flag, need, outputs, request, run_main, say
 
 REGISTRY = "https://registry.npmjs.org"
@@ -149,7 +149,9 @@ def try_server(settings: Settings, folder: Path = PACKED, source: Path = Path("s
         if done.returncode:
             raise KitError(f"The npm package cannot be installed: {done.stderr.strip()[-600:]}")
         started = str(Path(name) / "node_modules" / ".bin" / command)
-        say(f"Test run passed. {smoke.talk([started], settings.smoke_tool)}.")
+        words = [started, *server_arguments(source, settings.npm_package)]
+        answer = smoke.talk(words, settings.smoke_tool, arguments=settings.smoke_arguments)
+        say(f"Test run passed. {answer}.")
 
 
 def wait_for_npm(

@@ -68,6 +68,7 @@ class Settings:
     image: str
     sample_mode: str
     smoke_tool: str
+    smoke_arguments: dict[str, Any]
     keywords: tuple[str, ...]
     needs: tuple[str, ...]
     live_env: tuple[str, ...]
@@ -147,8 +148,10 @@ def parse_settings(raw: Any) -> Settings:
     if not isinstance(raw, dict):
         raise KitError("release/settings.json must hold one JSON object")
     problems: list[str] = []
-    known = {*TEXT_FIELDS, *LIST_FIELDS, "sites"}
+    known = {*TEXT_FIELDS, *LIST_FIELDS, "smoke_arguments", "sites"}
     problems += [f"unknown field: {key}" for key in sorted(set(raw) - known)]
+    if not isinstance(raw.get("smoke_arguments", {}), dict):
+        problems.append("smoke_arguments must be an object: what smoke_tool is called with")
     sites = raw.get("sites")
     for key in TEXT_FIELDS:
         value = raw.get(key)
@@ -197,7 +200,8 @@ def parse_settings(raw: Any) -> Settings:
         raise KitError("release/settings.json is not complete: " + "; ".join(problems))
     values: dict[str, Any] = {key: (raw.get(key) or "").strip() for key in TEXT_FIELDS}
     values.update({key: tuple(raw[key]) for key in LIST_FIELDS})
-    return Settings(**values, sites=dict(raw["sites"]))
+    arguments = dict(raw.get("smoke_arguments", {}))
+    return Settings(**values, smoke_arguments=arguments, sites=dict(raw["sites"]))
 
 
 def load_settings(path: Path = SETTINGS_FILE) -> Settings:
@@ -329,6 +333,16 @@ def npx_command(manifest: dict[str, Any]) -> str | None:
         return name
     names = list(commands or {})
     return names[0] if len(names) == 1 else name if name in names else None
+
+
+def server_arguments(source: Path, package: str) -> list[str]:
+    """The words behind the command that start the server, from server.json: `npx package mcp`."""
+    server = json.loads((source / "server.json").read_text(encoding="utf-8"))
+    for listed in server.get("packages", []):
+        if listed.get("registryType") == "npm" and listed.get("identifier") == package:
+            given = listed.get("packageArguments", [])
+            return [str(a["value"]) for a in given if a.get("type") == "positional"]
+    return []
 
 
 def _npm_server_problems(settings: Settings, source: Path, server: dict[str, Any]) -> list[str]:

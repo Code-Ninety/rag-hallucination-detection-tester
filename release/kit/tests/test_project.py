@@ -92,6 +92,11 @@ class SettingsRules(unittest.TestCase):
             with self.assertRaises(KitError):
                 project.parse_settings({**raw, key: ""})
 
+    def test_smoke_arguments_may_be_left_out(self) -> None:
+        self.assertEqual(settings().smoke_arguments, {})
+        self.assertEqual(settings(smoke_arguments={"rule": "x"}).smoke_arguments, {"rule": "x"})
+        self.assertIn("smoke_arguments must be an object", self.problem(smoke_arguments="x"))
+
     def test_npm_name(self) -> None:
         sites = {**dict.fromkeys(project.SITES, False), "npm": True}
         self.assertIn("npm_package is missing", self.problem(npm_package="", sites=sites))
