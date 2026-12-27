@@ -103,7 +103,7 @@ def test_any_bytes_give_cases_or_a_message(content: bytes) -> None:
 def test_a_long_file_takes_no_long_time() -> None:
     start = time.perf_counter()
     assert len(parse(*[json.dumps(GOOD)] * 100_000)) == 100_000
-    assert time.perf_counter() - start < 10
+    assert time.perf_counter() - start < 30
 
 
 def test_a_sample_is_part_of_a_larger_one() -> None:

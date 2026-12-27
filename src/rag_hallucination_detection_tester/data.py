@@ -7,9 +7,11 @@ import urllib.request
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from hashlib import sha256
+from http import HTTPStatus
 from http.client import HTTPException
 from pathlib import Path
-from urllib.error import URLError
+from time import sleep
+from urllib.error import HTTPError, URLError
 
 from rag_hallucination_detection_tester.core.cases import Case, parse_cases, sample
 from rag_hallucination_detection_tester.core.ragtruth import SPLITS, TASKS, read_ragtruth
@@ -17,7 +19,9 @@ from rag_hallucination_detection_tester.core.ragtruth import SPLITS, TASKS, read
 COMMIT = "c103204b9ce28d6bbad859304bf30de72b8ed8fe"
 SITE = f"https://raw.githubusercontent.com/ParticleMedia/RAGTruth/{COMMIT}/dataset/"
 WHICH = f"the file of RAGTruth at commit {COMMIT[:8]}"
+FAULT = HTTPStatus.INTERNAL_SERVER_ERROR  # from here on it is the fault of the server
 TIMEOUT = 60  # seconds without a byte
+PAUSES = (2, 5, 15)  # seconds before asking a busy server again
 MAX_FILE = 50_000_000
 
 
@@ -118,11 +122,7 @@ def _fetch(source: Source, file: Path, say: Callable[[str], None]) -> bytes:
     # Before the fetch: a folder that cannot be made is found before 36 MB are asked for.
     file.parent.mkdir(parents=True, exist_ok=True)
     try:
-        with urllib.request.urlopen(  # noqa: S310 - a fixed https address
-            SITE + source.name, timeout=TIMEOUT
-        ) as response:
-            # One byte more than the file has shows that it is not the file.
-            content: bytes = response.read(source.size + 1)
+        content = _ask(source)
     except URLError as error:
         raise ValueError(f"Could not fetch {source.name}: {error.reason}") from None
     except (OSError, HTTPException) as error:
@@ -131,6 +131,28 @@ def _fetch(source: Source, file: Path, say: Callable[[str], None]) -> bytes:
         raise ValueError(f"Could not fetch {source.name}: it is not {WHICH}")
     _keep(file, content)
     return content
+
+
+def _ask(source: Source) -> bytes:
+    """Ask for the file, and again when the server says that it is busy."""
+    for pause in PAUSES:
+        try:
+            return _read(source)
+        except HTTPError as error:
+            if error.code != HTTPStatus.TOO_MANY_REQUESTS and error.code < FAULT:
+                raise
+            error.close()
+            sleep(pause)
+    return _read(source)
+
+
+def _read(source: Source) -> bytes:
+    with urllib.request.urlopen(  # noqa: S310 - a fixed https address
+        SITE + source.name, timeout=TIMEOUT
+    ) as response:
+        # One byte more than the file has shows that it is not the file.
+        content: bytes = response.read(source.size + 1)
+        return content
 
 
 def _keep(file: Path, content: bytes) -> None:

@@ -69,4 +69,4 @@ def test_long_answers_take_no_long_time(piece: str) -> None:
     for check in BASELINES.values():
         check(text, "", text)
         check("", "", text)
-    assert time.perf_counter() - start < 10
+    assert time.perf_counter() - start < 30

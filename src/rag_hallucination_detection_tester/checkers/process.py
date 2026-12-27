@@ -13,7 +13,7 @@ from queue import Empty, Full, Queue
 from time import monotonic
 from typing import IO, cast
 
-from rag_hallucination_detection_tester.checkers import MAX_ANSWER
+from rag_hallucination_detection_tester.checkers import MAX_ANSWER, SHORT
 from rag_hallucination_detection_tester.core.answers import (
     Answer,
     CheckerError,
@@ -116,9 +116,9 @@ def _collect(
         if left <= 0:
             return answers, silence
         try:
-            line = lines.get(timeout=left)
+            line = lines.get(timeout=min(left, SHORT))
         except Empty:
-            return answers, silence
+            continue
         if line is None:
             return answers, None
         if len(line) > MAX_ANSWER:

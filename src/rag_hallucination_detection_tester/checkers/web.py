@@ -7,7 +7,7 @@ import ssl
 import string
 import threading
 from collections.abc import Mapping, Sequence
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from contextlib import suppress
 from dataclasses import dataclass, field
 from http import HTTPStatus
@@ -15,7 +15,7 @@ from http.client import HTTPConnection, HTTPException, HTTPSConnection
 from time import monotonic
 from urllib.parse import SplitResult, quote, urlsplit
 
-from rag_hallucination_detection_tester.checkers import MAX_ANSWER, STOP_AFTER
+from rag_hallucination_detection_tester.checkers import MAX_ANSWER, SHORT, STOP_AFTER
 from rag_hallucination_detection_tester.core.answers import (
     NOT_ASKED,
     Answer,
@@ -104,7 +104,10 @@ def ask_web(
 
     pool = ThreadPoolExecutor(max_workers=parallel)
     try:
-        answers = list(pool.map(ask, cases))
+        asked = [pool.submit(ask, case) for case in cases]
+        while wait(asked, SHORT).not_done:
+            pass
+        answers = [one.result() for one in asked]
     except BaseException:
         # After Ctrl+C nothing more is sent, and what is on its way is not waited for.
         pool.shutdown(wait=False, cancel_futures=True)

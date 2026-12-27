@@ -4,9 +4,11 @@ import sys
 import urllib.request
 from collections.abc import Callable
 from hashlib import sha256
+from http.client import HTTPMessage
+from io import BytesIO
 from pathlib import Path
 from typing import Any
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 
@@ -107,6 +109,30 @@ def test_no_network(problem: OSError, site: Callable[[bytes | OSError], Site]) -
     site(problem)
     with pytest.raises(ValueError, match=r"^Could not fetch played\.jsonl: (no route|timed out)$"):
         get(PLAYED)
+
+
+@pytest.mark.parametrize(("code", "times"), [(503, 4), (429, 4), (404, 1)])
+def test_a_busy_server_is_asked_again(
+    code: int, times: int, site: Callable[[bytes | OSError], Site], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    waited: list[float] = []
+    monkeypatch.setattr(data, "sleep", waited.append)
+    played = site(HTTPError(SITE, code, "busy", HTTPMessage(), BytesIO()))
+    with pytest.raises(ValueError, match=r"^Could not fetch played\.jsonl: busy$"):
+        get(PLAYED)
+    assert (len(played.asked), waited) == (times, [2, 5, 15][: times - 1])
+
+
+def test_a_busy_server_that_recovers(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("RAGTRUTH_DIR", str(tmp_path))
+    monkeypatch.setattr(data, "sleep", lambda _: None)
+    answers = [Site(HTTPError(SITE, 503, "busy", HTTPMessage(), BytesIO())), Site(CONTENT)]
+
+    def ask(request: Any, **options: Any) -> io.BytesIO:  # noqa: ANN401 - as urlopen
+        return answers.pop(0)(request, **options)
+
+    monkeypatch.setattr(urllib.request, "urlopen", ask)
+    assert get(PLAYED) == CONTENT
 
 
 def test_where_the_files_are_kept(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
